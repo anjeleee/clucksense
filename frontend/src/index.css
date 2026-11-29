@@ -1,0 +1,616 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --target-size: 44px;
+  --color-ivory: theme('colors.ivory');
+  --color-cream: theme('colors.cream');
+  --color-card: theme('colors.card');
+  --color-charcoal: theme('colors.charcoal');
+  --color-muted: theme('colors.muted');
+  --color-subtle: theme('colors.subtle');
+  --color-forest: theme('colors.forest');
+  --color-deep-green: theme('colors.deepGreen');
+  --color-sage: theme('colors.sage');
+  --color-sage-soft: theme('colors.sageSoft');
+  --color-warning: theme('colors.warning');
+  --color-warning-text: theme('colors.warningText');
+  --color-warning-tint: theme('colors.warningTint');
+  --color-critical: theme('colors.critical');
+  --color-rule: theme('colors.rule');
+  --color-rule-strong: theme('colors.ruleStrong');
+  --color-grid-line: theme('colors.gridLine');
+  --color-glass-surface: theme('colors.glassSurface');
+  --color-glass-border: theme('colors.glassBorder');
+  --color-dock-surface: theme('colors.dockSurface');
+  --color-dock-border: theme('colors.dockBorder');
+  --color-dock-active-pill: theme('colors.dockActivePill');
+  --color-dock-icon: theme('colors.dockIcon');
+  --color-dock-icon-active: theme('colors.dockIconActive');
+  --color-backdrop: theme('colors.backdrop');
+  --color-dark-sage-glow: theme('colors.darkSageGlow');
+  --color-wash-sage: theme('colors.washSage');
+  --color-wash-sage-light: theme('colors.washSageLight');
+  --color-wash-powder: theme('colors.washPowder');
+  --color-wash-warning: theme('colors.washWarning');
+  --shadow-card: theme('boxShadow.card');
+  --shadow-floating: theme('boxShadow.floating');
+  --shadow-window: theme('boxShadow.window');
+  --shadow-dock: theme('boxShadow.dock');
+}
+
+html {
+  font-family: theme('fontFamily.sans');
+  font-size: 16px;
+  font-size-adjust: from-font;
+  scroll-padding-top: 6rem;
+  scroll-padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+  background-color: var(--color-ivory);
+  color: var(--color-charcoal);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+body {
+  background-color: var(--color-ivory);
+  color: var(--color-charcoal);
+  font-size: 1rem;
+  line-height: 1.58;
+  text-align: start;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: theme('fontFamily.display');
+  letter-spacing: -0.03em;
+}
+
+.font-mono,
+code {
+  font-family: theme('fontFamily.mono');
+  font-variant-numeric: tabular-nums;
+  font-size-adjust: ch-width from-font;
+}
+
+.tabular-data {
+  font-family: theme('fontFamily.mono');
+  font-variant-numeric: tabular-nums;
+}
+
+:where(a, code) {
+  overflow-wrap: anywhere;
+}
+
+img,
+video {
+  max-inline-size: 100%;
+  block-size: auto;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+/* Minimum 44x44px touch targets across all viewports without locking height */
+:where(
+  button,
+  select,
+  textarea,
+  input:not([type="checkbox"], [type="radio"]),
+  [role="button"],
+  [role="tab"],
+  nav a,
+  .cs-touch,
+  label:has(input[type="checkbox"], input[type="radio"])
+) {
+  min-block-size: var(--target-size);
+  min-inline-size: var(--target-size);
+}
+
+:where([role="button"], nav a, .cs-touch, label:has(input[type="checkbox"], input[type="radio"])) {
+  display: inline-flex;
+  align-items: center;
+}
+
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+}
+
+/* Hide browser-injected duplicate password reveal icon (e.g. Edge ::-ms-reveal) so only our single toggle appears */
+input[type="password"]::-ms-reveal,
+input[type="password"]::-ms-clear {
+  display: none;
+}
+
+/* High-contrast visible focus rings everywhere (Deep Forest Green #087B58: 5.25:1 on white) */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-forest);
+  outline-offset: 2px;
+}
+
+/* Accessible native checkbox / radio & modern pill toggle switch styling */
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--color-forest);
+  cursor: pointer;
+}
+
+.cs-switch {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  inline-size: 48px;
+  block-size: 28px;
+  min-inline-size: 48px;
+  min-block-size: 28px;
+  border-radius: 9999px;
+  border: 1px solid var(--color-rule-strong);
+  background-color: var(--color-cream);
+  cursor: pointer;
+  transition: background-color 180ms ease-out, border-color 180ms ease-out;
+}
+
+.cs-switch::after {
+  content: "";
+  position: absolute;
+  inset-inline-start: 3px;
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 9999px;
+  background-color: var(--color-card);
+  border: 1px solid var(--color-rule);
+  box-shadow: var(--shadow-card);
+  transition: transform 180ms ease-out;
+}
+
+.cs-switch:checked {
+  background-color: var(--color-forest);
+  border-color: var(--color-forest);
+}
+
+.cs-switch:checked::after {
+  transform: translateX(20px);
+  border-color: transparent;
+}
+
+.cs-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cs-switch,
+  .cs-switch::after {
+    transition: none;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 60;
+  padding: 0.625rem 1rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-rule-strong);
+  background-color: var(--color-card);
+  color: var(--color-charcoal);
+  font-weight: 600;
+  box-shadow: var(--shadow-floating);
+}
+
+/* Refined Floating Editorial Navigation Bar (public site) */
+.cs-glass-nav {
+  background-color: var(--color-glass-surface);
+  border: 1px solid var(--color-glass-border);
+  box-shadow: var(--shadow-floating);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+}
+
+/* Subtle coordinate grid reserved strictly inside scientific pen-map diagrams */
+.cs-drafting-grid {
+  background-color: var(--color-ivory);
+  background-image:
+    linear-gradient(to right, var(--color-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--color-grid-line) 1px, transparent 1px);
+  background-size: 28px 28px;
+  background-position: -1px -1px;
+}
+
+/* Warm Organic Editorial Hero Surface: Warm Ivory + whisper-soft organic sage glow on desktop, clean solid ivory on mobile */
+.cs-hero-surface {
+  background-color: var(--color-ivory);
+}
+
+@media (min-width: 768px) {
+  .cs-hero-surface {
+    background-image:
+      radial-gradient(52% 58% at 86% 26%, var(--color-wash-sage) 0%, transparent 72%),
+      radial-gradient(46% 52% at 14% 82%, var(--color-wash-sage-light) 0%, transparent 72%);
+  }
+}
+
+/* Subtle static organic washes */
+.cs-wash-sage {
+  background-color: var(--color-cream);
+  background-image: radial-gradient(110% 95% at 15% 10%, var(--color-wash-sage) 0%, transparent 72%);
+}
+
+.cs-wash-powder {
+  background-color: var(--color-card);
+  background-image: radial-gradient(120% 95% at 10% 0%, var(--color-wash-powder) 0%, transparent 70%);
+}
+
+.cs-wash-warning {
+  background-color: var(--color-card);
+  background-image: radial-gradient(120% 95% at 10% 0%, var(--color-wash-warning) 0%, transparent 70%);
+}
+
+/* Organic Deep Charcoal editorial band (NEMA-inspired warm contrast break) */
+.cs-dark-slab {
+  background-color: var(--color-charcoal);
+  background-image: radial-gradient(52% 85% at 88% 22%, var(--color-dark-sage-glow) 0%, transparent 72%);
+}
+
+/* Core CluckSense Surfaces & Primitives inside @layer components so Tailwind utilities
+   (such as `hidden md:inline-flex`) always take precedence cleanly. */
+@layer components {
+  .cs-card {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-rule);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+  }
+
+  .cs-window-frame {
+    background-color: var(--color-card);
+    border: 1px solid var(--color-rule);
+    border-radius: 22px;
+    box-shadow: var(--shadow-window);
+  }
+
+  /* Unified Button Primitives */
+  .cs-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    background-color: var(--color-forest);
+    color: var(--color-card);
+    font-weight: 600;
+  }
+
+  .cs-btn-primary:hover:not(:disabled) {
+    background-color: var(--color-deep-green);
+  }
+
+  .cs-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 9999px;
+    border: 1px solid var(--color-rule-strong);
+    background-color: var(--color-card);
+    color: var(--color-charcoal);
+    font-weight: 600;
+  }
+
+  .cs-btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-cream);
+  }
+
+  /* Unified Form Control Primitive */
+  .cs-input {
+    width: 100%;
+    min-block-size: 46px;
+    border-radius: 10px;
+    border: 1px solid var(--color-rule-strong);
+    background-color: var(--color-card);
+    color: var(--color-charcoal);
+    padding: 0.625rem 0.875rem;
+  }
+
+  .cs-input:focus {
+    border-color: var(--color-forest);
+  }
+
+  /* Accessible ARIA Tab Pill styled strictly from aria-selected with WCAG 1.4.1 underline */
+  .cs-tab-pill {
+    position: relative;
+    border: 1px solid var(--color-rule);
+    border-radius: 10px;
+    background-color: var(--color-ivory);
+    color: var(--color-muted);
+  }
+
+  .cs-tab-pill:hover {
+    color: var(--color-charcoal);
+  }
+
+  .cs-tab-pill[aria-selected="true"] {
+    border-color: var(--color-forest);
+    background-color: var(--color-card);
+    color: var(--color-charcoal);
+    box-shadow: var(--shadow-card);
+  }
+
+  .cs-tab-pill[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 12px;
+    inset-block-end: 0;
+    border-block-end: 2.5px solid var(--color-forest);
+  }
+
+  /* Interactive Workflow Node Button */
+  .cs-flow-node {
+    border: 1.5px solid var(--color-rule-strong);
+    background-color: var(--color-card);
+    color: var(--color-charcoal);
+    box-shadow: var(--shadow-card);
+  }
+
+  .cs-flow-node:hover {
+    border-color: var(--color-forest);
+  }
+
+  .cs-flow-node[aria-selected="true"] {
+    border-color: var(--color-forest);
+    background-color: var(--color-forest);
+    color: var(--color-card);
+    box-shadow: var(--shadow-floating);
+  }
+}
+
+@media (forced-colors: active) {
+  .cs-card,
+  .cs-window-frame,
+  .cs-glass-nav,
+  .cs-tab-pill,
+  .cs-flow-node {
+    border: 1px solid CanvasText;
+  }
+
+  .cs-tab-pill[aria-selected="true"]::after {
+    border-block-end: 3px solid Highlight;
+  }
+
+  .cs-flow-node[aria-selected="true"] {
+    border-color: Highlight;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
+
+/* Lightweight calm motion: 180ms interactions, subtle tab fade, gentle marker pulse ONLY.
+   Completely disabled under prefers-reduced-motion. */
+.cs-transition,
+.cs-tab-panel,
+.cs-live-pulse,
+.cs-marker-pulse,
+button,
+a {
+  transition: none;
+}
+
+@keyframes cs-tab-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cs-live-dot {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.42;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cs-transition,
+  button,
+  a {
+    transition: background-color 180ms ease-out, border-color 180ms ease-out, color 180ms ease-out, transform 180ms ease-out, opacity 180ms ease-out, box-shadow 180ms ease-out;
+  }
+
+  button:active:not(:disabled),
+  a.cs-press:active {
+    transform: translateY(1px);
+  }
+
+  .cs-tab-panel:not([hidden]) {
+    animation: cs-tab-fade 200ms ease-out both;
+  }
+
+  .cs-live-pulse {
+    animation: cs-live-dot 2.6s ease-in-out infinite;
+  }
+
+  .cs-marker-pulse {
+    animation: cs-live-dot 3.2s ease-in-out infinite;
+  }
+}
+
+.mobile-bottom-bar {
+  position: fixed;
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px));
+  padding-left: max(0.75rem, env(safe-area-inset-left, 0px));
+  padding-right: max(0.75rem, env(safe-area-inset-right, 0px));
+  pointer-events: none;
+}
+
+.cs-mobile-dock {
+  pointer-events: auto;
+  margin-inline: auto;
+  width: min(100%, 23.5rem);
+  border-radius: 9999px;
+  border: 1px solid var(--color-rule-strong);
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-floating);
+}
+
+.cs-mobile-dock-link {
+  color: var(--color-muted);
+}
+
+.cs-mobile-dock-link[aria-current="page"] {
+  background-color: var(--color-sage);
+  color: var(--color-forest);
+}
+
+@media (forced-colors: active) {
+  .cs-mobile-dock {
+    border: 2px solid CanvasText;
+    background-color: Canvas;
+  }
+
+  .cs-mobile-dock-link[aria-current="page"] {
+    outline: 2px solid Highlight;
+  }
+}
+
+/* Native <dialog> centered viewport sizing & scroll containment without mutating html/body overflow */
+dialog:modal {
+  inset: 0;
+  margin: auto;
+  inline-size: min(calc(100dvw - 1.5rem), var(--dialog-max-width, 38rem));
+  max-inline-size: calc(100dvw - 1.5rem);
+  max-block-size: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: var(--color-backdrop);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Responsive container-queried data tables -> stacked cards on narrow screens */
+.cs-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  container-type: inline-size;
+}
+
+.cs-table {
+  border-collapse: separate;
+  border-spacing: 0;
+  inline-size: 100%;
+}
+
+.cs-table thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.cs-table tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  background: var(--color-card);
+}
+
+@container (width < 680px) {
+  .cs-table,
+  .cs-table thead,
+  .cs-table tbody,
+  .cs-table tr,
+  .cs-table th,
+  .cs-table td {
+    display: block;
+  }
+
+  .cs-table thead {
+    display: none;
+  }
+
+  .cs-table tr {
+    margin-block-end: 0.75rem;
+    border: 1px solid var(--color-rule);
+    border-radius: 12px;
+    background: var(--color-card);
+    overflow: clip;
+  }
+
+  .cs-table tbody th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background: var(--color-ivory);
+    border-bottom: 1px solid var(--color-rule);
+  }
+
+  .cs-table td:nth-child(2)::before {
+    content: var(--label-2) ": ";
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .cs-table td:nth-child(3)::before {
+    content: var(--label-3) ": ";
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .cs-table td:nth-child(4)::before {
+    content: var(--label-4) ": ";
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .cs-table td:nth-child(5)::before {
+    content: var(--label-5) ": ";
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+
+  .cs-table td:nth-child(6)::before {
+    content: var(--label-6) ": ";
+    font-weight: 600;
+    color: var(--color-muted);
+  }
+}

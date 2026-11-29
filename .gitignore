@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Build & Vite / PWA output
+dist/
+dev-dist/
+.vite/
+*.tsbuildinfo
+
+# Environment files & local secrets (keep .env.example tracked)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Testing & coverage
+coverage/
+.vitest/
+test-results/
+playwright-report/
+
+# Temporary files
+tmp/
+*.tmp
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
+*~

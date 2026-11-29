@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CluckSense Icon">
+  <rect width="512" height="512" rx="96" fill="#007A4D" />
+  <circle cx="256" cy="266" r="144" fill="#F8F5EE" />
+  <path d="M216 142c0-22 18-38 40-38s40 16 40 38c0 12-6 22-15 29h-50c-9-7-15-17-15-29z" fill="#B35000" />
+  <circle cx="220" cy="246" r="18" fill="#29313E" />
+  <circle cx="292" cy="246" r="18" fill="#29313E" />
+  <polygon points="256,264 232,298 280,298" fill="#B35000" />
+  <rect x="156" y="346" width="200" height="26" rx="13" fill="#007A4D" />
+</svg>
