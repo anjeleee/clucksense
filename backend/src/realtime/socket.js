@@ -12,10 +12,7 @@ export function farmRoom(farmId) {
 
 export function initSocketServer(httpServer) {
   const cfg = getEnv();
-  const allowedOrigins = cfg.corsOrigin
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  const allowedOrigins = cfg.allowedOrigins;
 
   const io = new Server(httpServer, {
     cors: {

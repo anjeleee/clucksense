@@ -26,6 +26,29 @@ export function getEnv() {
   const encryptionKey = process.env.ENCRYPTION_KEY || (isTest ? TEST_ENCRYPTION_KEY : '');
   const mlServiceApiKey = process.env.ML_SERVICE_API_KEY || (isTest ? TEST_ML_API_KEY : '');
   const corsOrigin = process.env.CORS_ORIGIN || 'http://localhost:5173';
+  const allowedOrigins = corsOrigin
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
+  const rawSameSite = (process.env.COOKIE_SAME_SITE || '').trim().toLowerCase();
+  const cookieSameSite = ['lax', 'strict', 'none'].includes(rawSameSite)
+    ? rawSameSite
+    : nodeEnv === 'production'
+      ? 'none'
+      : 'lax';
+
+  const rawTrustProxy = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+  const trustProxy =
+    rawTrustProxy === 'false' || rawTrustProxy === '0'
+      ? false
+      : rawTrustProxy === 'true'
+        ? 1
+        : Number.isInteger(Number(rawTrustProxy)) && Number(rawTrustProxy) > 0
+          ? Number(rawTrustProxy)
+          : nodeEnv === 'production'
+            ? 1
+            : false;
 
   const textbeeEnabled = process.env.TEXTBEE_ENABLED === 'true';
   const textbeeBaseUrl = (process.env.TEXTBEE_BASE_URL || 'https://api.textbee.dev/api/v1').replace(
@@ -59,6 +82,9 @@ export function getEnv() {
     encryptionKey,
     mlServiceApiKey,
     corsOrigin,
+    allowedOrigins,
+    cookieSameSite,
+    trustProxy,
     retention,
     textbee: {
       enabled: textbeeEnabled,

@@ -67,7 +67,9 @@ Copy [`backend/.env.example`](./backend/.env.example) to `backend/.env`:
 | :--- | :--- | :--- |
 | `PORT` | No | Express + Socket.IO port (default `4000`). |
 | `NODE_ENV` | No | Runtime mode (`development` or `production`). |
-| `CORS_ORIGIN` | Yes | Allowed frontend origin(s), comma-separated (e.g. `http://localhost:5173`). |
+| `CORS_ORIGIN` | Yes | Allowed frontend origin(s), comma-separated (e.g. `http://localhost:5173` or `https://your-app.vercel.app`). |
+| `COOKIE_SAME_SITE` | No | Refresh cookie `SameSite` policy (`none` by default in `production` for Vercel + Render cross-site auth; `lax` in development/test). |
+| `TRUST_PROXY` | No | Express `trust proxy` hop count (`1` by default in `production` for Render reverse proxy; `false` in development). |
 | `DATABASE_URL` | **Yes** | Pooled Supabase PostgreSQL connection string. |
 | `DATABASE_SSL` | No | Set `true` for Supabase TLS connections. |
 | `JWT_SECRET` | **Yes** | Random secret string (minimum 32 chars). |
@@ -124,3 +126,20 @@ cd ../backend && npm run sms:purge
 cd ../backend && npm test
 cd ../frontend && npm run generate:icons && npm test && npm run build
 ```
+
+---
+
+## Deploying Online (Vercel Frontend + Render Backend)
+
+### 1. Backend on Render (Web Service)
+- **Root Directory:** `backend`
+- **Build Command:** `npm install`
+- **Start Command:** `npm start`
+- **Health Check Path:** `/api/health`
+- **Environment Variables:** Set `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_SSL=true`, `JWT_SECRET`, `JWT_EXPIRES_IN=12h`, `ENCRYPTION_KEY`, `ML_SERVICE_API_KEY`, and `CORS_ORIGIN=https://<your-vercel-domain>.vercel.app` (plus optional TextBee variables if enabled). Render provides `PORT` automatically, and `production` automatically enables `trust proxy` and `SameSite=None; Secure` refresh cookies.
+
+### 2. Frontend on Vercel
+- **Root Directory:** `frontend`
+- **Framework Preset:** `Vite` (Build Command: `npm run build`, Output Directory: `dist`)
+- **Environment Variable:** `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
+- SPA route rewrites and PWA cache headers are configured in [`frontend/vercel.json`](./frontend/vercel.json).

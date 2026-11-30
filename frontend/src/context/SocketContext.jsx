@@ -22,6 +22,7 @@ export function SocketProvider({ children }) {
     const baseUrl = getApiBaseUrl() || window.location.origin;
     const client = io(baseUrl, {
       auth: { token },
+      withCredentials: true,
       transports: ['websocket', 'polling']
     });
 

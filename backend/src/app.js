@@ -22,10 +22,11 @@ export function createApp() {
   const cfg = getEnv();
   const app = express();
 
-  const allowedOrigins = cfg.corsOrigin
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
+  if (cfg.trustProxy) {
+    app.set('trust proxy', cfg.trustProxy);
+  }
+
+  const allowedOrigins = cfg.allowedOrigins;
 
   app.use(
     helmet({

@@ -76,10 +76,11 @@ function resolveRefreshPolicy(role, requestedStaySignedIn) {
 
 function setRefreshCookie(res, rawToken, { ttlMs, persistentCookie }) {
   const cfg = getEnv();
+  const sameSite = cfg.cookieSameSite;
   const options = {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: cfg.nodeEnv === 'production',
+    sameSite,
+    secure: sameSite === 'none' || cfg.nodeEnv === 'production',
     path: '/api/auth'
   };
   if (persistentCookie) {
@@ -90,10 +91,11 @@ function setRefreshCookie(res, rawToken, { ttlMs, persistentCookie }) {
 
 function clearRefreshCookie(res) {
   const cfg = getEnv();
+  const sameSite = cfg.cookieSameSite;
   res.clearCookie(REFRESH_COOKIE_NAME, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: cfg.nodeEnv === 'production',
+    sameSite,
+    secure: sameSite === 'none' || cfg.nodeEnv === 'production',
     path: '/api/auth'
   });
 }
