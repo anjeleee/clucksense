@@ -11,11 +11,13 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
+  Download,
   X
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocket, useFarmSocketEvent } from '../context/SocketContext.jsx';
 import { usePreferences } from '../context/PreferencesContext.jsx';
+import { useAppInstall } from '../hooks/useAppInstall.js';
 import { ConnectionBanner } from './ConnectionBanner.jsx';
 import { BrandMark, BrandWordmark } from './BrandMark.jsx';
 import { LiveClock } from './LiveClock.jsx';
@@ -35,6 +37,16 @@ function getUserInitials(username = '') {
   return clean.slice(0, 2).toUpperCase();
 }
 
+function getMobileScreenTitle(pathname = '') {
+  if (pathname.startsWith('/alerts')) return t('nav.alerts');
+  if (pathname.startsWith('/history')) return t('nav.history');
+  if (pathname.startsWith('/duty')) return t('nav.duty');
+  if (pathname.startsWith('/users')) return t('nav.users');
+  if (pathname.startsWith('/manager')) return t('nav.manager');
+  if (pathname.startsWith('/super-admin')) return 'Super Admin';
+  return t('nav.live');
+}
+
 export function AppShell({ children }) {
   const {
     user,
@@ -47,7 +59,9 @@ export function AppShell({ children }) {
   } = useAuth();
   const { connected } = useSocket();
   const { preferences, notifyIncomingAlert } = usePreferences();
+  const { isStandalone, canInstall, installing, promptInstall } = useAppInstall();
   const location = useLocation();
+  const mobileScreenTitle = getMobileScreenTitle(location.pathname);
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
@@ -417,19 +431,37 @@ export function AppShell({ children }) {
         </div>
       </aside>
 
-      {/* Main Column (Full-bleed Mobile Width + Safe Clearance Above Floating White Mobile Dock) */}
-      <div className="flex min-w-0 flex-1 flex-col pb-24 md:pb-10">
-        {/* Crisp White Single-Row Top Header */}
-        <header className="sticky top-0 z-20 border-b border-rule bg-card px-3 py-2 shadow-card sm:px-6 lg:px-8">
+      {/* Main Column (Full-bleed Mobile Width + Safe Clearance Above Mobile Navigation) */}
+      <div
+        className={`flex min-w-0 flex-1 flex-col md:pb-10 ${
+          isStandalone ? 'pb-24' : 'pb-24'
+        }`}
+      >
+        {/* Crisp White Single-Row Top Header (adapts to native app bar when installed) */}
+        <header className="cs-app-header sticky top-0 z-20 border-b border-rule bg-card px-3 py-2 shadow-card sm:px-6 lg:px-8">
           <div className="mx-auto flex max-w-[1600px] min-w-0 flex-nowrap items-center justify-between gap-2">
-            {/* Mobile Compact Brand */}
-            <Link
-              to="/dashboard"
-              className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-[10px] py-0.5 md:hidden"
-            >
-              <BrandMark size="sm" priority decorative />
-              <BrandWordmark className="block whitespace-nowrap text-base" />
-            </Link>
+            {/* Mobile Brand / Native Installed App Title Bar */}
+            {isStandalone ? (
+              <div className="flex min-w-0 items-center gap-2.5 md:hidden">
+                <BrandMark size="sm" priority decorative />
+                <div className="min-w-0">
+                  <p className="truncate font-display text-sm font-extrabold leading-tight text-charcoal">
+                    {mobileScreenTitle}
+                  </p>
+                  <p className="truncate font-mono text-[10px] font-semibold text-forest">
+                    {activeFarm ? activeFarm.name : t('app.name')}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <Link
+                to="/dashboard"
+                className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-[10px] py-0.5 md:hidden"
+              >
+                <BrandMark size="sm" priority decorative />
+                <BrandWordmark className="block whitespace-nowrap text-base" />
+              </Link>
+            )}
 
             {/* Desktop Active Farm Context */}
             <div className="hidden min-w-0 items-center gap-2.5 md:flex">
@@ -570,14 +602,35 @@ export function AppShell({ children }) {
                       </Link>
                     )}
 
-                    <Link
-                      to="/"
-                      role="menuitem"
-                      onClick={() => setUserMenuOpen(false)}
-                      className="flex w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-charcoal hover:bg-ivory"
-                    >
-                      {t('app.publicHome')}
-                    </Link>
+                    {canInstall && (
+                      <button
+                        type="button"
+                        role="menuitem"
+                        aria-disabled={installing || undefined}
+                        onClick={() => {
+                          if (installing) return;
+                          setUserMenuOpen(false);
+                          promptInstall();
+                        }}
+                        className="flex w-full items-center justify-between rounded-[10px] px-3 py-2 text-left text-sm font-semibold text-forest hover:bg-sageSoft"
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>Install CluckSense App</span>
+                        </span>
+                      </button>
+                    )}
+
+                    {!isStandalone && (
+                      <Link
+                        to="/"
+                        role="menuitem"
+                        onClick={() => setUserMenuOpen(false)}
+                        className="flex w-full items-center rounded-[10px] px-3 py-2 text-sm font-semibold text-charcoal hover:bg-ivory"
+                      >
+                        {t('app.publicHome')}
+                      </Link>
+                    )}
 
                     <button
                       type="button"
@@ -666,50 +719,99 @@ export function AppShell({ children }) {
         </main>
       </div>
 
-      {/* Floating White Frosted-Glass Pill Bottom Dock on Mobile (< md) */}
-      <nav aria-label="Mobile primary" className="mobile-bottom-bar z-30 md:hidden">
-        <div className="cs-mobile-dock px-2 py-1.5">
-          <ul className="grid grid-flow-col auto-cols-fr items-center gap-1">
+      {/* Mobile Bottom Navigation (< md): Edge-to-Edge Native Tab Bar in Installed App, Floating Pill Dock in Browser */}
+      {isStandalone ? (
+        <nav aria-label="Mobile primary" className="cs-native-tab-bar z-30 md:hidden">
+          <ul className="mx-auto grid max-w-lg grid-flow-col auto-cols-fr items-center">
             {mobileDockNav.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.to} className="flex justify-center">
+                <li key={item.to} className="min-w-0">
                   <NavLink
                     to={item.to}
                     aria-label={item.label}
-                    className="cs-mobile-dock-link relative flex h-11 w-full items-center justify-center rounded-full"
+                    className="cs-native-tab-link relative flex w-full flex-col items-center justify-center gap-0.5 rounded-[12px] px-1 py-1 text-[11px] font-semibold"
                   >
-                    <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                    {item.to === '/alerts' && hasUnreadAlert && (
-                      <span
-                        className="absolute right-3 top-2 h-2 w-2 rounded-full bg-dockBadge"
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="visually-hidden">{item.shortLabel}</span>
+                    <span className="cs-native-tab-pill relative inline-flex h-7 w-12 items-center justify-center rounded-full">
+                      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                      {item.to === '/alerts' && hasUnreadAlert && (
+                        <span
+                          className="absolute right-2.5 top-1 h-2 w-2 rounded-full bg-dockBadge"
+                          aria-hidden="true"
+                        />
+                      )}
+                    </span>
+                    <span className="truncate leading-none">{item.shortLabel}</span>
                   </NavLink>
                 </li>
               );
             })}
-            <li className="flex justify-center">
+            <li className="min-w-0">
               <button
                 type="button"
                 aria-label="Dashboard preferences"
                 onClick={() => setPrefsOpen(true)}
-                className="cs-mobile-dock-link relative flex h-11 w-full items-center justify-center rounded-full"
+                className="cs-native-tab-link relative flex w-full flex-col items-center justify-center gap-0.5 rounded-[12px] px-1 py-1 text-[11px] font-semibold"
               >
-                <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
-                {preferences.soundEnabled && (
-                  <span
-                    className="absolute right-3 top-2.5 h-1.5 w-1.5 rounded-full bg-forest"
-                    aria-hidden="true"
-                  />
-                )}
+                <span className="cs-native-tab-pill relative inline-flex h-7 w-12 items-center justify-center rounded-full">
+                  <SlidersHorizontal className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                  {preferences.soundEnabled && (
+                    <span
+                      className="absolute right-2.5 top-1 h-1.5 w-1.5 rounded-full bg-forest"
+                      aria-hidden="true"
+                    />
+                  )}
+                </span>
+                <span className="truncate leading-none">Prefs</span>
               </button>
             </li>
           </ul>
-        </div>
-      </nav>
+        </nav>
+      ) : (
+        <nav aria-label="Mobile primary" className="mobile-bottom-bar z-30 md:hidden">
+          <div className="cs-mobile-dock px-2 py-1.5">
+            <ul className="grid grid-flow-col auto-cols-fr items-center gap-1">
+              {mobileDockNav.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <li key={item.to} className="flex justify-center">
+                    <NavLink
+                      to={item.to}
+                      aria-label={item.label}
+                      className="cs-mobile-dock-link relative flex h-11 w-full items-center justify-center rounded-full"
+                    >
+                      <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
+                      {item.to === '/alerts' && hasUnreadAlert && (
+                        <span
+                          className="absolute right-3 top-2 h-2 w-2 rounded-full bg-dockBadge"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="visually-hidden">{item.shortLabel}</span>
+                    </NavLink>
+                  </li>
+                );
+              })}
+              <li className="flex justify-center">
+                <button
+                  type="button"
+                  aria-label="Dashboard preferences"
+                  onClick={() => setPrefsOpen(true)}
+                  className="cs-mobile-dock-link relative flex h-11 w-full items-center justify-center rounded-full"
+                >
+                  <SlidersHorizontal className="h-5 w-5 shrink-0" aria-hidden="true" />
+                  {preferences.soundEnabled && (
+                    <span
+                      className="absolute right-3 top-2.5 h-1.5 w-1.5 rounded-full bg-forest"
+                      aria-hidden="true"
+                    />
+                  )}
+                </button>
+              </li>
+            </ul>
+          </div>
+        </nav>
+      )}
 
       <PreferencesModal open={prefsOpen} onClose={() => setPrefsOpen(false)} />
     </div>

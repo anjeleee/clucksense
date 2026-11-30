@@ -1,6 +1,6 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Menu, X, ArrowLeft, ArrowRight, AlertTriangle } from 'lucide-react';
+import { Menu, X, ArrowLeft, ArrowRight, AlertTriangle, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { BrandMark, BrandWordmark } from '../components/BrandMark.jsx';
 import { LoginModal } from '../components/LoginModal.jsx';
@@ -11,6 +11,7 @@ import {
   StreamStatusPill
 } from '../components/LiveMonitoringPreview.jsx';
 import { usePageMetadata } from '../hooks/usePageMetadata.js';
+import { useAppInstall } from '../hooks/useAppInstall.js';
 import { tokens } from '../theme/tokens.js';
 import { t } from '../i18n/index.js';
 import {
@@ -692,6 +693,7 @@ function FarmTeamMockupPanel({ card, teamUid }) {
 export function LandingPage() {
   const { user } = useAuth();
   const isDesktop = useIsDesktop();
+  const { canInstall, installing, installStatus, promptInstall } = useAppInstall();
   const [menuOpen, setMenuOpen] = useState(false);
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [legalModalTab, setLegalModalTab] = useState(null);
@@ -1023,7 +1025,24 @@ export function LandingPage() {
                 >
                   {t('landing.seeHowItWorks')}
                 </a>
+                {canInstall && (
+                  <button
+                    type="button"
+                    aria-disabled={installing || undefined}
+                    onClick={promptInstall}
+                    className="cs-btn-secondary cs-press min-h-[50px] px-5 py-3 text-sm"
+                  >
+                    <Download className="h-4 w-4 text-forest" aria-hidden="true" />
+                    <span>Install app</span>
+                  </button>
+                )}
               </div>
+
+              {installStatus && (
+                <p role="status" className="text-xs font-semibold text-forest">
+                  {installStatus}
+                </p>
+              )}
 
               {/* Three Open Supporting Facts (Clean 3-across row on phone & desktop) */}
               <dl className="grid grid-cols-3 gap-3 border-t border-rule pt-5 sm:gap-8 sm:pt-7">

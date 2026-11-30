@@ -396,7 +396,11 @@ export function MockPenFeed({
       </div>
 
       {/* Interactive Trigger Controls Bar (Click to simulate alert + live toast/sound notification!) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-inkRule bg-charcoal px-3 py-2.5 sm:px-4">
+      <div
+        className={`flex flex-wrap items-center justify-between gap-2 border-t border-inkRule bg-charcoal ${
+          isFullscreen ? 'cs-fs-bar py-1.5' : 'px-3 py-2.5 sm:px-4'
+        }`}
+      >
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-inkMuted">
             Test alert:

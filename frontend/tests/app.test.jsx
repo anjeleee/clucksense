@@ -13,7 +13,9 @@ import { t, setLocale } from '../src/i18n/index.js';
 import { BEHAVIOR_INFO, BEHAVIOR_TYPES, POSSIBLE_ANOMALY_TEXT } from '../src/constants/domain.js';
 import { AuthProvider } from '../src/context/AuthContext.jsx';
 import { PreferencesProvider } from '../src/context/PreferencesContext.jsx';
+import { AppShell } from '../src/components/AppShell.jsx';
 import { ConnectionBanner } from '../src/components/ConnectionBanner.jsx';
+import { __resetInstallPromptForTests } from '../src/hooks/useAppInstall.js';
 import { LiveClock } from '../src/components/LiveClock.jsx';
 import { PreferencesModal } from '../src/components/PreferencesModal.jsx';
 import { LandingPage } from '../src/pages/LandingPage.jsx';
@@ -60,6 +62,8 @@ afterEach(() => {
   setStoredToken(null);
   window.localStorage.clear();
   setLocale('en');
+  __resetInstallPromptForTests();
+  delete document.documentElement.dataset.displayMode;
 });
 
 describe('CluckSense unified DATUM + macOS SaaS UI redesign, tokens, Users pages, and PWA dashboard', () => {
@@ -1289,5 +1293,268 @@ describe('CluckSense unified DATUM + macOS SaaS UI redesign, tokens, Users pages
 
     setLocale('fil');
     expect(t('duty.toggleLabel')).toBe('I am on duty today');
+  });
+
+  it('adapts UI for standalone installed PWA mode, progressive install trigger, and mobile auto-landscape fullscreen', async () => {
+    const originalMatchMedia = window.matchMedia;
+    const originalInnerWidth = window.innerWidth;
+    const originalInnerHeight = window.innerHeight;
+    const originalOrientation = window.screen.orientation;
+
+    try {
+      // 1. Standalone installed PWA mode renders native bottom tab bar & app login without "Back to home"
+      window.matchMedia = vi.fn((query) => ({
+        matches: query.includes('display-mode: standalone'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn()
+      }));
+
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 401,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ error: 'Not signed in' })
+      });
+
+      const { unmount: unmountLogin } = render(
+        <MemoryRouter initialEntries={['/login']}>
+          <AuthProvider>
+            <LoginPage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      expect(screen.getByText('CluckSense Mobile App')).toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /Back to home/i })).not.toBeInTheDocument();
+      expect(document.documentElement.dataset.displayMode).toBe('standalone');
+      unmountLogin();
+
+      setStoredToken('standalone-token');
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        const u = String(url);
+        if (u.includes('/api/auth/me')) {
+          return {
+            ok: true,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+              user: {
+                id: 'u-1',
+                username: 'batangas_staff_1',
+                role: 'staff',
+                farmId: 'f-1',
+                farmName: 'Batangas Farm',
+                mustChangePassword: false
+              }
+            })
+          };
+        }
+        return {
+          ok: true,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => ({})
+        };
+      });
+
+      const { container: standaloneShell, unmount: unmountShell } = render(
+        <MemoryRouter initialEntries={['/dashboard']}>
+          <AuthProvider>
+            <PreferencesProvider>
+              <AppShell>
+                <div>Workspace Body</div>
+              </AppShell>
+            </PreferencesProvider>
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(screen.getAllByText('Batangas Farm').length).toBeGreaterThanOrEqual(1);
+      });
+      expect(standaloneShell.querySelector('.cs-native-tab-bar')).toBeInTheDocument();
+      expect(standaloneShell.querySelector('.cs-mobile-dock')).not.toBeInTheDocument();
+      expect(screen.getByText('Prefs')).toBeInTheDocument();
+      unmountShell();
+
+      // 2. Browser mode keeps install button hidden until beforeinstallprompt fires
+      setStoredToken(null);
+      window.matchMedia = vi.fn((query) => ({
+        matches: false,
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn()
+      }));
+      vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+        ok: false,
+        status: 401,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        json: async () => ({ error: 'Not signed in' })
+      });
+
+      const { unmount: unmountLanding } = render(
+        <MemoryRouter initialEntries={['/']}>
+          <AuthProvider>
+            <LandingPage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      expect(screen.queryByRole('button', { name: /Install app/i })).not.toBeInTheDocument();
+
+      const promptSpy = vi.fn().mockResolvedValue(undefined);
+      act(() => {
+        const evt = new Event('beforeinstallprompt');
+        evt.preventDefault = vi.fn();
+        evt.prompt = promptSpy;
+        evt.userChoice = Promise.resolve({ outcome: 'accepted' });
+        window.dispatchEvent(evt);
+      });
+
+      const installBtn = await screen.findByRole('button', { name: /Install app/i });
+      fireEvent.click(installBtn);
+      await waitFor(() => {
+        expect(promptSpy).toHaveBeenCalledTimes(1);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: /Install app/i })).not.toBeInTheDocument();
+      });
+      unmountLanding();
+
+      // 3. Mobile Fullscreen triggers landscape orientation lock & unlocks on exit; falls back cleanly on iOS portrait
+      setStoredToken('mobile-fs-token');
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: 844 });
+      window.matchMedia = vi.fn((query) => ({
+        matches: query.includes('pointer: coarse'),
+        media: query,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        addListener: vi.fn(),
+        removeListener: vi.fn()
+      }));
+
+      const lockMock = vi.fn().mockResolvedValue(undefined);
+      const unlockMock = vi.fn();
+      Object.defineProperty(window.screen, 'orientation', {
+        configurable: true,
+        value: {
+          lock: lockMock,
+          unlock: unlockMock,
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn()
+        }
+      });
+
+      vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+        const u = String(url);
+        if (u.includes('/api/auth/me')) {
+          return {
+            ok: true,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+              user: {
+                id: 'u-1',
+                username: 'batangas_staff_1',
+                role: 'staff',
+                farmId: 'f-1',
+                farmName: 'Batangas Farm',
+                mustChangePassword: false
+              }
+            })
+          };
+        }
+        if (u.includes('/api/cameras') && !u.includes('/stream-ticket')) {
+          return {
+            ok: true,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+              cameras: [
+                {
+                  id: '11111111-2222-3333-4444-555555555555',
+                  farmId: 'f-1',
+                  name: 'House 1 North Cam',
+                  locationLabel: 'House 1, North Pen',
+                  active: true,
+                  status: 'online'
+                }
+              ]
+            })
+          };
+        }
+        if (u.includes('/stream-ticket')) {
+          return {
+            ok: true,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+              ticket: 't-1',
+              streamPath: '/api/cameras/11111111-2222-3333-4444-555555555555/stream?ticket=t-1'
+            })
+          };
+        }
+        if (u.includes('/api/live/count/')) {
+          return {
+            ok: true,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            json: async () => ({
+              cameraId: '11111111-2222-3333-4444-555555555555',
+              chickenCount: 250,
+              timestamp: '2026-11-30T07:30:00.000Z'
+            })
+          };
+        }
+        return {
+          ok: true,
+          headers: new Headers({ 'content-type': 'application/json' }),
+          json: async () => ({ total: 0, uncheckedTotal: 0, totalPages: 1, alerts: [] })
+        };
+      });
+
+      const { container: liveContainer, unmount: unmountLive } = render(
+        <MemoryRouter>
+          <AuthProvider>
+            <LiveMonitoringPage />
+          </AuthProvider>
+        </MemoryRouter>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText('250')).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /View live feed full screen/i }));
+      await waitFor(() => {
+        expect(lockMock).toHaveBeenCalledWith('landscape');
+      });
+      await waitFor(() => {
+        expect(
+          liveContainer.querySelector('[data-fullscreen-mode="landscape-native"]')
+        ).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole('button', { name: /Exit full screen live feed/i }));
+      expect(unlockMock).toHaveBeenCalled();
+
+      // Simulate iOS Safari where screen.orientation.lock rejects -> rotated landscape fallback activates
+      lockMock.mockRejectedValueOnce(new Error('Orientation lock unsupported'));
+      fireEvent.click(screen.getByRole('button', { name: /View live feed full screen/i }));
+      await waitFor(() => {
+        expect(
+          liveContainer.querySelector('[data-fullscreen-mode="landscape-fallback"]')
+        ).toHaveClass('cs-fs-stage-rotated');
+      });
+      unmountLive();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+      Object.defineProperty(window, 'innerWidth', { configurable: true, value: originalInnerWidth });
+      Object.defineProperty(window, 'innerHeight', { configurable: true, value: originalInnerHeight });
+      Object.defineProperty(window.screen, 'orientation', {
+        configurable: true,
+        value: originalOrientation
+      });
+    }
   });
 });

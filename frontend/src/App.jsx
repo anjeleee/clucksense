@@ -1,6 +1,7 @@
 import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import { useAppInstall } from './hooks/useAppInstall.js';
 import { t } from './i18n/index.js';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
@@ -45,14 +46,28 @@ function RequireAuthLayout() {
 }
 
 function AppRoutes() {
-  const { user, isSuperAdmin } = useAuth();
+  const { user, loading, isSuperAdmin } = useAuth();
+  const { isStandalone } = useAppInstall();
   const isManager = user?.role === 'manager';
+
+  const rootElement = isStandalone ? (
+    loading ? (
+      <PageFallback />
+    ) : (
+      <Navigate
+        to={user ? (user.mustChangePassword ? '/change-password' : '/dashboard') : '/login'}
+        replace
+      />
+    )
+  ) : (
+    <LandingPage />
+  );
 
   return (
     <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Public Routes (never load Socket.IO or Recharts) */}
-        <Route path="/" element={<LandingPage />} />
+        <Route path="/" element={rootElement} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route path="/change-password" element={<ChangePasswordPage />} />

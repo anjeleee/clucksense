@@ -17,6 +17,7 @@ export default defineConfig({
         'brand/logo.jpg'
       ],
       manifest: {
+        id: '/',
         name: 'CluckSense Broiler Monitor',
         short_name: 'CluckSense',
         description:
@@ -24,8 +25,9 @@ export default defineConfig({
         theme_color: tokens.colors.emerald,
         background_color: tokens.colors.paper,
         display: 'standalone',
-        orientation: 'portrait-primary',
-        start_url: '/',
+        orientation: 'any',
+        scope: '/',
+        start_url: '/dashboard',
         icons: [
           {
             src: '/pwa-192x192.png',

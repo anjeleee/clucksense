@@ -27,6 +27,35 @@ import { t } from '../i18n/index.js';
 
 const RETRY_INTERVAL_SECONDS = 5;
 
+function readViewportSize() {
+  if (typeof window === 'undefined') {
+    return { width: 1280, height: 720 };
+  }
+  return {
+    width: window.innerWidth || 0,
+    height: window.innerHeight || 0
+  };
+}
+
+function isMobileTouchViewport() {
+  if (typeof window === 'undefined') return false;
+  const coarsePointer =
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(pointer: coarse)').matches;
+  const minDim = Math.min(window.innerWidth || 0, window.innerHeight || 0);
+  return Boolean(coarsePointer || (minDim > 0 && minDim <= 768));
+}
+
+function unlockScreenOrientation() {
+  try {
+    if (typeof window !== 'undefined' && typeof window.screen?.orientation?.unlock === 'function') {
+      window.screen.orientation.unlock();
+    }
+  } catch {
+    // Ignore unsupported orientation unlock errors
+  }
+}
+
 export function LiveMonitoringPage() {
   const { activeFarmId } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -51,23 +80,44 @@ export function LiveMonitoringPage() {
   const [retryAttempt, setRetryAttempt] = useState(0);
   const [secondsToRetry, setSecondsToRetry] = useState(RETRY_INTERVAL_SECONDS);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [nativeLandscapeLocked, setNativeLandscapeLocked] = useState(false);
+  const [viewportSize, setViewportSize] = useState(() => readViewportSize());
   const [showMockPen, setShowMockPen] = useState(ENABLE_MOCK_PEN_PREVIEW);
   const feedSectionRef = useRef(null);
   const selectedCamRef = useRef('');
   selectedCamRef.current = selectedCameraId;
 
-  // Keep fullscreen state synced with native browser Fullscreen API & Escape key
+  // Track viewport dimensions so portrait-locked mobile browsers (e.g. iOS Safari)
+  // smoothly switch between rotated landscape fallback and native landscape.
+  useEffect(() => {
+    const syncViewport = () => setViewportSize(readViewportSize());
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    const orientationObj = window.screen?.orientation;
+    orientationObj?.addEventListener?.('change', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+      orientationObj?.removeEventListener?.('change', syncViewport);
+    };
+  }, []);
+
+  // Keep fullscreen state synced with native browser Fullscreen API, orientation lock & Escape key
   useEffect(() => {
     const handleFsChange = () => {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
       if (!fsEl) {
         setIsFullscreen(false);
+        setNativeLandscapeLocked(false);
+        unlockScreenOrientation();
       }
     };
 
     const handleKeyDown = (e) => {
       if (e.key === 'Escape' && isFullscreen) {
         setIsFullscreen(false);
+        setNativeLandscapeLocked(false);
+        unlockScreenOrientation();
       }
     };
 
@@ -81,12 +131,22 @@ export function LiveMonitoringPage() {
     };
   }, [isFullscreen]);
 
+  // Always release any orientation lock if the user navigates away while fullscreen is open
+  useEffect(
+    () => () => {
+      unlockScreenOrientation();
+    },
+    []
+  );
+
   const handleToggleFullscreen = useCallback(async () => {
     const el = feedSectionRef.current;
     const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
 
     if (isFullscreen || fsEl) {
       setIsFullscreen(false);
+      setNativeLandscapeLocked(false);
+      unlockScreenOrientation();
       try {
         if (document.exitFullscreen && fsEl) {
           await document.exitFullscreen();
@@ -100,16 +160,37 @@ export function LiveMonitoringPage() {
     }
 
     setIsFullscreen(true);
+    setViewportSize(readViewportSize());
+
     try {
       if (el?.requestFullscreen) {
-        await el.requestFullscreen();
+        try {
+          await el.requestFullscreen({ navigationUI: 'hide' });
+        } catch {
+          await el.requestFullscreen();
+        }
       } else if (el?.webkitRequestFullscreen) {
         el.webkitRequestFullscreen();
       }
     } catch {
       // Mobile Safari / embedded WebViews use the fixed full-viewport overlay cleanly
     }
+
+    // Auto-rotate to landscape on phones (works natively in Android Chrome/Edge/Firefox & installed PWAs;
+    // iOS Safari falls back cleanly to the CSS rotated landscape stage when held in portrait)
+    if (isMobileTouchViewport() && typeof window.screen?.orientation?.lock === 'function') {
+      try {
+        await window.screen.orientation.lock('landscape');
+        setNativeLandscapeLocked(true);
+      } catch {
+        setNativeLandscapeLocked(false);
+      }
+    }
   }, [isFullscreen]);
+
+  const isPortraitViewport = viewportSize.height > viewportSize.width;
+  const useSimulatedLandscape =
+    isFullscreen && !nativeLandscapeLocked && isMobileTouchViewport() && isPortraitViewport;
 
   const loadFarmMonitoringData = useCallback(async () => {
     if (!activeFarmId) {
@@ -484,21 +565,32 @@ export function LiveMonitoringPage() {
 
       <WarningBanner compact />
 
-      {/* Solo Full-Width Live MJPEG Camera Feed (supports native + mobile overlay Full screen) */}
+      {/* Solo Full-Width Live MJPEG Camera Feed (supports auto-landscape Full screen on mobile & desktop) */}
       <section
         ref={feedSectionRef}
         aria-labelledby="mjpeg-feed-heading"
+        data-fullscreen-mode={
+          !isFullscreen
+            ? 'inline'
+            : useSimulatedLandscape
+              ? 'landscape-fallback'
+              : nativeLandscapeLocked
+                ? 'landscape-native'
+                : 'fullscreen'
+        }
         className={
           isFullscreen
-            ? 'fixed inset-0 z-50 flex h-dvh w-dvw flex-col bg-charcoal'
+            ? useSimulatedLandscape
+              ? 'cs-fs-stage-rotated'
+              : 'cs-fs-stage'
             : 'overflow-hidden rounded-[22px] border border-ruleStrong bg-card shadow-window'
         }
       >
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3 sm:px-6 ${
+          className={`flex flex-wrap items-center justify-between gap-2 border-b ${
             isFullscreen
-              ? 'border-inkRule bg-charcoal text-card'
-              : 'border-rule bg-cream text-charcoal'
+              ? 'cs-fs-bar cs-fs-bar-top border-inkRule bg-charcoal py-1.5 text-card sm:py-2.5'
+              : 'border-rule bg-cream px-4 py-3 text-charcoal sm:px-6'
           }`}
         >
           <div className="min-w-0">
@@ -646,10 +738,10 @@ export function LiveMonitoringPage() {
 
         {/* Distinct Per-Alert Bounding Box Color Legend */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3 text-xs sm:px-6 ${
+          className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-t text-xs ${
             isFullscreen
-              ? 'border-inkRule bg-charcoal text-card'
-              : 'border-rule bg-ivory text-charcoal'
+              ? 'cs-fs-bar cs-fs-bar-bottom border-inkRule bg-charcoal py-1.5 text-card sm:py-2'
+              : 'border-rule bg-ivory px-4 py-3 text-charcoal sm:px-6'
           }`}
         >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
