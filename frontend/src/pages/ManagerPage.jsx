@@ -527,7 +527,7 @@ export function ManagerPage() {
                     Select an Asia/Manila date to review or assign on-duty farm personnel.
                   </p>
                 </div>
-                <div className="flex flex-col gap-1.5">
+                <div className="flex w-full min-w-0 flex-col gap-1.5 sm:w-auto">
                   <label htmlFor="mgr-roster-date" className="text-xs font-semibold text-muted">
                     Duty Date (PHT)
                   </label>

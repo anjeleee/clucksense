@@ -375,7 +375,7 @@ export function AlertsPage() {
           onSubmit={handleFilterSubmit}
           className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4"
         >
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="filter-date" className="text-xs font-semibold text-muted">
               {t('alerts.dateLabel')}
             </label>
@@ -389,7 +389,7 @@ export function AlertsPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="filter-camera" className="text-xs font-semibold text-muted">
               {t('alerts.cameraLabel')}
             </label>
@@ -409,7 +409,7 @@ export function AlertsPage() {
             </select>
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="filter-behavior" className="text-xs font-semibold text-muted">
               {t('alerts.behaviorLabel')}
             </label>

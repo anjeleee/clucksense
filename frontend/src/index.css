@@ -335,7 +335,11 @@ input[type="radio"] {
 
   /* Unified Form Control Primitive */
   .cs-input {
+    display: block;
+    box-sizing: border-box;
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
     min-block-size: 46px;
     border-radius: 10px;
     border: 1px solid var(--color-rule-strong);
@@ -346,6 +350,35 @@ input[type="radio"] {
 
   .cs-input:focus {
     border-color: var(--color-forest);
+  }
+
+  /* Prevent iOS Safari date/time inputs from overflowing parent cards and center-aligning values */
+  input[type="date"].cs-input,
+  input[type="time"].cs-input,
+  input[type="datetime-local"].cs-input {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    width: 100%;
+    max-inline-size: 100%;
+    max-width: 100%;
+    min-inline-size: 0;
+    min-width: 0;
+    -webkit-min-logical-width: 0;
+    line-height: 1.4;
+    text-align: left;
+    text-align: start;
+  }
+
+  input[type="date"].cs-input::-webkit-date-and-time-value,
+  input[type="time"].cs-input::-webkit-date-and-time-value,
+  input[type="datetime-local"].cs-input::-webkit-date-and-time-value {
+    text-align: left;
+    text-align: start;
+    margin: 0;
+    min-height: 1.4em;
   }
 
   /* Accessible ARIA Tab Pill styled strictly from aria-selected with WCAG 1.4.1 underline */

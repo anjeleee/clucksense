@@ -277,7 +277,7 @@ export function MonitoringHistoryPage() {
           }`}
         >
           {isSuperAdmin && (
-            <div className="flex flex-col gap-1.5">
+            <div className="flex min-w-0 flex-col gap-1.5">
               <label htmlFor="hist-farm" className="text-xs font-semibold text-muted">
                 {t('history.farmFilterLabel')}
               </label>
@@ -301,7 +301,7 @@ export function MonitoringHistoryPage() {
             </div>
           )}
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="hist-from" className="text-xs font-semibold text-muted">
               {t('history.fromDateLabel')}
             </label>
@@ -315,7 +315,7 @@ export function MonitoringHistoryPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="hist-to" className="text-xs font-semibold text-muted">
               {t('history.toDateLabel')}
             </label>
@@ -329,7 +329,7 @@ export function MonitoringHistoryPage() {
             />
           </div>
 
-          <div className="flex flex-col gap-1.5">
+          <div className="flex min-w-0 flex-col gap-1.5">
             <label htmlFor="hist-camera" className="text-xs font-semibold text-muted">
               {t('history.cameraFilterLabel')}
             </label>
